@@ -27,3 +27,4 @@
 2026-12-30 nghttp2 1.72.0
 2026-12-30 curl 8.24.0
 2026-12-30 git 2.98.0 (built without Rust)
+2026-12-30 linux 7.3.11-userns (CONFIG_USER_NS on, 7.3.11 kept as fallback)
