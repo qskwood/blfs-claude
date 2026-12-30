@@ -4,6 +4,7 @@
 # Changed from the book: installed without root's powers (setuid), which have been
 # behind several of its security holes. They are only needed to share a session
 # between different users. systemd creates /run/screen at boot instead.
+# The sample /etc/screenrc is also changed: see below.
 # Run as lfs. Builds, tests and lists the files; the real install is manual.
 set -eEo pipefail
 trap 'echo "screen: stopped at line $LINENO: do not install"' ERR
@@ -35,6 +36,11 @@ cd "$PKG"
             --with-pty-group=5              \
             --with-system_screenrc=/etc/screenrc
 sed -i -e "s%/usr/local/etc/screenrc%/etc/screenrc%" {etc,doc}/*
+# Turn off seven lines of the sample settings: three use commands this version
+# does not have, and four stop screen from restoring an xterm when you leave it
+sed -i -E '/^(deflogin|bind [IO] login|term(cap|info) xterm( .is=|\|xterms))/s/^/#/' etc/etcscreenrc
+[ "$(grep -cE '^#(deflogin|bind [IO] login|term(cap|info) xterm( .is=|\|xterms))' etc/etcscreenrc)" = 7 ] ||
+  stop "etc/etcscreenrc is not as expected"
 sed -i 's/chmod 4755/chmod 0755/' Makefile
 grep -q 'chmod 0755 .*SCREEN' Makefile
 if grep -q 4755 Makefile; then stop "Makefile still installs screen setuid"; fi
