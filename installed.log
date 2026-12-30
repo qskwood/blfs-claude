@@ -41,3 +41,6 @@
 2026-12-30 systemd 261.6 (with PAM)
 2026-12-30 sudo 1.9.17p2 (with PAM)
 2026-12-30 openssh 10.7p1 (with PAM)
+2026-12-30 libarchive 3.8.12
+2026-12-30 libuv 1.53.0 (with early-return fix)
+2026-12-30 cmake 4.5.2
