@@ -1,0 +1,8 @@
+/usr/bin/lsof
+/usr/include/lsof_fields.h
+/usr/include/lsof.h
+/usr/lib/liblsof.la
+/usr/lib/liblsof.so
+/usr/lib/liblsof.so.0
+/usr/lib/liblsof.so.0.0.0
+/usr/share/man/man8/lsof.8
