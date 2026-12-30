@@ -1,5 +1,3 @@
-/etc/limits
-/etc/login.access
 /etc/login.defs
 /usr/bin/chage
 /usr/bin/chfn
@@ -91,12 +89,8 @@
 /usr/share/man/man3/shadow.3
 /usr/share/man/man5/faillog.5
 /usr/share/man/man5/gshadow.5
-/usr/share/man/man5/limits.5
-/usr/share/man/man5/login.access.5
 /usr/share/man/man5/login.defs.5
-/usr/share/man/man5/porttime.5
 /usr/share/man/man5/shadow.5
-/usr/share/man/man5/suauth.5
 /usr/share/man/man5/subgid.5
 /usr/share/man/man5/subuid.5
 /usr/share/man/man8/chgpasswd.8

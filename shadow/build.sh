@@ -1,21 +1,23 @@
 #!/bin/bash
-# shadow-4.20.4, security update for LFS 13.1-systemd
-# Fixes: sa-13.1-143 (medium)
-# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/shadow.html
+# shadow 4.20.5 with PAM
+# https://www.linuxfromscratch.org/blfs/view/systemd/postlfs/shadow.html
+# 4.20.5 also fixes CVE-2026-150246; the book still has 4.20.4.
 # Run as lfs. Builds, tests and lists the files; the real install is manual.
-set -eo pipefail
+set -eEo pipefail
 trap 'echo "shadow: stopped at line $LINENO: do not install"' ERR
+stop() { echo "shadow: $*: do not install"; exit 1; }
 [ "$(id -u)" != 0 ] || { echo "Run this as lfs, not root"; exit 1; }
-PKG=shadow-4.20.4
+PKG=shadow-4.20.5
 TARBALL=$PKG.tar.xz
-URL=https://github.com/shadow-maint/shadow/releases/download/4.20.4/shadow-4.20.4.tar.xz
-SHA256=639d03cd7821b4086deba50485a1b8041acbb0d1d3c33c20ebd4708e0eeb9bc7
+URL=https://github.com/shadow-maint/shadow/releases/download/4.20.5/$TARBALL
+SHA256=31bd734264278d49e6098282274a20f6bc2fe7224ccecd722a4d21cc45dc980b
 TOP=${TOP:-/sources/blfs}
-KEEP=$TOP/keep/shadow
+KEEP=${KEEP:-/sources/blfs/keep/shadow}
 
+pkgconf --exists pam || stop "install Linux-PAM first"
 mkdir -p "$KEEP"
 cd "$TOP"
-[ -e "$TARBALL" ] || wget "$URL"
+[ -e "$TARBALL" ] || wget -O "$TARBALL" "$URL"
 echo "$SHA256  $TARBALL" | sha256sum -c
 rm -rf "$PKG"
 tar -xf "$TARBALL"
@@ -23,24 +25,24 @@ cd "$PKG"
 
 find man -name Makefile.in -exec sed -i 's/getspnam\.3 / /' {} \;
 find man -name Makefile.in -exec sed -i 's/passwd\.5 / /'   {} \;
-sed -e 's:#ENCRYPT_METHOD SHA512:ENCRYPT_METHOD YESCRYPT:' \
-    -e 's:/var/spool/mail:/var/mail:'                      \
-    -e '/PATH=/{s@/sbin:@@;s@/bin:@@}'                     \
+sed -e 's@#ENCRYPT_METHOD DES@ENCRYPT_METHOD YESCRYPT@' \
+    -e 's@/var/spool/mail@/var/mail@'                   \
+    -e '/PATH=/{s@/sbin:@@;s@/bin:@@}'                  \
     -i etc/login.defs
 ./configure --sysconfdir=/etc   \
             --disable-static    \
-            --with-{b,yes}crypt \
             --without-libbsd    \
-            --disable-logind    \
+            --with-libpam       \
+            --with-{b,yes}crypt \
             --with-group-name-max-length=32
 make -j"$(nproc)"
-# This package has no tests that can run here; see the checks below instead
+# This package has no tests that can run here; keep/linux-pam/test-logins.sh
+# tries it out instead
 
 # Trial install into a temporary folder, for the file list and the checks below
 STAGE=$(mktemp -d)
-SSHD_PID=
-trap '[ -z "$SSHD_PID" ] || kill $SSHD_PID; rm -rf "$STAGE"' EXIT
-make exec_prefix=/usr DESTDIR="$STAGE" install > /dev/null
+trap 'rm -rf "$STAGE"' EXIT
+make exec_prefix=/usr pamddir= DESTDIR="$STAGE" install > /dev/null
 make -C man DESTDIR="$STAGE" install-man > /dev/null
 (cd "$STAGE" && find . ! -type d | sed 's/^\.//' | sort) > "$KEEP/installed-files.txt"
 
@@ -51,49 +53,26 @@ OLD=/usr/lib/libsubid.so.6 NEW=$STAGE/usr/lib/libsubid.so.6
 [ "$(soname $OLD)" = "$(soname "$NEW")" ]
 [ "$(funcs "$NEW" | wc -l)" -gt 5 ]
 GONE=$(comm -23 <(funcs $OLD) <(funcs "$NEW"))
-[ -z "$GONE" ] || { echo "Functions removed, do not install:" $GONE; exit 1; }
-export LD_LIBRARY_PATH=$STAGE/usr/lib
+[ -z "$GONE" ] || stop "functions removed: $GONE"
+export LD_LIBRARY_PATH=$STAGE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 # The same programs, with the same special permissions, as now
 for f in chage chfn chsh gpasswd newgidmap newgrp newuidmap passwd su login; do
   [ "$(stat -c %a /usr/bin/$f)" = "$(stat -c %a "$STAGE/usr/bin/$f")" ] ||
-    { echo "$f: different permissions, do not install"; exit 1; }
-  ! ldd "$STAGE/usr/bin/$f" | grep 'not found'
+    stop "$f has different permissions"
+  if ldd "$STAGE/usr/bin/$f" | grep 'not found'; then stop "$f needs a missing library"; fi
 done
-# Create a user and set a password in a private copy of the account files
-P=$STAGE/root
-mkdir -p "$P/etc"
-printf 'root:x:0:0::/root:/bin/bash\n' > "$P/etc/passwd"
-printf 'root:x:0:\n' > "$P/etc/group"
-printf 'root:!:20000:0:99999:7:::\n' > "$P/etc/shadow"
-printf 'root:!::\n' > "$P/etc/gshadow"
-cp "$STAGE/etc/login.defs" "$P/etc/"
-"$STAGE/usr/sbin/useradd" -P "$P" -M -u 1234 tester
-echo 'tester:Test-pass-1' | "$STAGE/usr/sbin/chpasswd" -P "$P"
-grep -q '^tester:x:1234:' "$P/etc/passwd"
-HASH=$(awk -F: '$1 == "tester" {print $2}' "$P/etc/shadow")
-python3 - "$HASH" <<'PY'
-import sys
-from ctypes import CDLL, c_char_p
-crypt = CDLL("libcrypt.so.2").crypt
-crypt.restype, crypt.argtypes = c_char_p, (c_char_p, c_char_p)
-h = sys.argv[1].encode()
-assert h.startswith(b"$y$"), h                  # yescrypt, like your passwords now
-assert crypt(b"Test-pass-1", h) == h and crypt(b"wrong", h) != h
-PY
-echo "New default settings compared with yours in /etc/login.defs (yours are kept):"
-diff <(grep -vE '^#|^$' /etc/login.defs) <(grep -vE '^#|^$' "$STAGE/etc/login.defs") && echo "  no differences"
+ldd "$STAGE/usr/bin/login" | grep libpam > /dev/null || stop "built without PAM"
 unset LD_LIBRARY_PATH
-echo "Compatibility checks passed: program permissions, adding a user and setting a password"
 
 echo
-echo "$PKG is built. $(wc -l < "$KEEP/installed-files.txt") files listed in $KEEP/installed-files.txt"
-echo "To install:"
-cat <<EOF
+echo "Checks passed: $PKG is built. $(wc -l < "$KEEP/installed-files.txt") files listed in $KEEP/installed-files.txt"
+echo "To install, with a root shell open in another window:"
+cat <<EOT
   pushd $TOP/$PKG
-  sudo tar -C /etc -cpf /etc/shadow-settings.tar login.defs limits login.access default/useradd
-  sudo make exec_prefix=/usr install
+  sudo bash /sources/blfs/keep/linux-pam/install-config.sh
+  sudo cp -pv /etc/login.defs /etc/login.defs.mine
+  sudo make exec_prefix=/usr pamddir= install
   sudo make -C man install-man
-  sudo tar -C /etc -xpf /etc/shadow-settings.tar      # put your settings back
-  sudo rm -v /etc/shadow-settings.tar
+  sudo mv -v /etc/login.defs.mine /etc/login.defs      # put your settings back
   popd
-EOF
+EOT

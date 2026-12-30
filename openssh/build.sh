@@ -1,7 +1,5 @@
 #!/bin/bash
-# openssh 10.7p1, security update for BLFS 13.1-systemd (10.5p1 was installed)
-# Fixes: sa-13.1-057, and the further issues in the 10.7 release notes:
-# https://www.openssh.com/releasenotes.html
+# openssh 10.7p1 with PAM
 # https://www.linuxfromscratch.org/blfs/view/systemd/postlfs/openssh.html
 # This release calls itself 10.7p2; the p1 and p2 tarballs are identical.
 # Run as lfs. Builds, tests and lists the files; the real install is manual.
@@ -12,9 +10,10 @@ TARBALL=$PKG.tar.gz
 URL=https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/$TARBALL
 SHA256=16f91007ae0b9730bafaa2d5f2ecf085e03e815d2c4283c325b4bfbb20d12460
 TOP=${TOP:-/sources/blfs}
-KEEP=$TOP/keep/openssh
+KEEP=${KEEP:-/sources/blfs/keep/openssh}
 GROUPS_N=6                    # groups of tests to run at the same time
 
+pkgconf --exists pam || { echo "Install Linux-PAM first"; exit 1; }
 mkdir -p "$KEEP"
 cd "$TOP"
 [ -e "$TARBALL" ] || wget "$URL"
@@ -28,7 +27,8 @@ cd "$PKG"
             --with-privsep-path=/var/lib/sshd        \
             --with-default-path=/usr/bin             \
             --with-superuser-path=/usr/sbin:/usr/bin \
-            --with-pid-dir=/run
+            --with-pid-dir=/run                      \
+            --with-pam
 make -j"$(nproc)"
 make -j"$(nproc)" regress-prep regress-binaries regress-unit-binaries
 
@@ -84,6 +84,8 @@ install -m755 -d "$STAGE/usr/share/doc/$PKG"
 install -m644    INSTALL LICENCE OVERVIEW README* "$STAGE/usr/share/doc/$PKG"
 (cd "$STAGE" && find . ! -type d | sed 's/^\.//' | sort) > "$KEEP/installed-files.txt"
 
+ldd "$STAGE/usr/libexec/sshd-session" | grep libpam > /dev/null || { echo "Built without PAM: do not install"; exit 1; }
+
 # Start a private copy of the new server with your own sshd_config, and log in
 S=$STAGE/ssh PORT=22022 L=$STAGE/usr/libexec
 mkdir "$S"
@@ -122,6 +124,7 @@ cat <<EOF
   sudo install -v -m755 -d /usr/share/doc/$PKG
   sudo install -v -m644    INSTALL LICENCE OVERVIEW README* /usr/share/doc/$PKG
   popd
+  grep -q '^UsePAM' /etc/ssh/sshd_config || echo 'UsePAM yes' | sudo tee -a /etc/ssh/sshd_config
   sudo sshd -t && sudo systemctl restart sshd
 Keep this SSH session open, and check that a NEW one works before you reboot.
 EOF

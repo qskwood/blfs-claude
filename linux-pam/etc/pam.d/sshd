@@ -1,0 +1,16 @@
+# Begin /etc/pam.d/sshd
+# Wait 3 seconds after a wrong password
+auth      optional    pam_faildelay.so  delay=3000000
+# Refuse everyone but root while /etc/nologin exists
+auth      requisite   pam_nologin.so
+auth      include     system-auth
+# Access rules, in /etc/security/access.conf (none unless you create it)
+account   required    pam_access.so
+account   include     system-account
+# Environment variables, in /etc/environment
+session   required    pam_env.so
+# Resource limits; to change them, create /etc/security/limits.conf
+session   required    pam_limits.so
+session   include     system-session
+password  include     system-password
+# End /etc/pam.d/sshd

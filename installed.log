@@ -36,3 +36,8 @@
 2026-12-30 screen 5.0.4 (without setuid)
 2026-12-30 which 2.26
 2026-12-30 tree 2.3.2
+2026-12-30 Linux-PAM 1.7.4
+2026-12-30 shadow 4.20.5 (with PAM)
+2026-12-30 systemd 261.6 (with PAM)
+2026-12-30 sudo 1.9.17p2 (with PAM)
+2026-12-30 openssh 10.7p1 (with PAM)
