@@ -1,0 +1,17 @@
+# Build and test output: large, and recreated by each build
+*.log
+/glibc/tests.sum
+/git/results.txt
+/linux/rc
+
+# ...but keep the record of what was installed and when
+!/installed.log
+
+# Editor leftovers
+*.swp
+*.swo
+*~
+
+# Tarballs and extracted sources belong in /sources/blfs, not here
+*.tar.*
+*.tgz

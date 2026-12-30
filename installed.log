@@ -1,0 +1,29 @@
+2026-12-30 openssh 10.5p1 (installed with the original LFS build)
+2026-12-30 linux 7.3.11 (security update, 7.1.8 kept as fallback)
+2026-12-30 sudo 1.9.17p2
+2026-12-30 libtasn1 4.21.0
+2026-12-30 p11-kit 0.26.5
+2026-12-30 make-ca 1.16.1
+2026-12-30 libunistring 1.4.2
+2026-12-30 libidn2 2.3.8
+2026-12-30 libpsl 0.23.3
+2026-12-30 wget 1.25.0
+2026-12-30 expat 2.11.0 (security update, replaced 2.8.3)
+2026-12-30 dbus 1.16.6 (security update, replaced 1.16.2)
+2026-12-30 pcre2 10.50 (security update, replaced 10.47)
+2026-12-30 vim 9.2.1629 (security update, replaced 9.2.1025)
+2026-12-30 util-linux 2.42.4 (security update, replaced 2.42.2)
+2026-12-30 openssl 4.0.4 (security update, replaced 4.0.1)
+2026-12-30 openssh 10.7p1 (security update, replaced 10.5p1)
+2026-12-30 python 3.14.11 (security update, replaced 3.14.7)
+2026-12-30 zlib 1.4 (security update)
+2026-12-30 xz 5.8.5 (security update)
+2026-12-30 libffi 3.8.3 (security update)
+2026-12-30 patch 2.8.1 (security update)
+2026-12-30 pkgconf 3.0.11 (security update)
+2026-12-30 shadow 4.20.4 (security update)
+2026-12-30 /usr/bin/python -> python3 symlink (local addition)
+2026-12-30 glibc 2.44 upstream_fixes-5 (security update, replaced upstream_fixes-1)
+2026-12-30 nghttp2 1.72.0
+2026-12-30 curl 8.24.0
+2026-12-30 git 2.98.0 (built without Rust)
